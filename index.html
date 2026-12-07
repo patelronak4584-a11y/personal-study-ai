@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Personal Study AI</title>
+<title>RK Jarvis</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -30,6 +30,7 @@ padding:12px;margin:4px;
 font-size:15px;cursor:pointer
 }
 textarea{min-height:100px}
+.infinall-link{display:inline-block;margin:4px;padding:12px;border-radius:10px;background:#26664e;color:white;text-decoration:none;font-size:15px}
 .message{
 padding:15px;margin:10px 0;
 border-radius:12px;white-space:pre-wrap;
@@ -48,8 +49,14 @@ body,.message{background:white;color:black}
 </head>
 <body>
 
-<h1>✦ Personal Study AI</h1>
-<small>Offline + Online • Gujarati Study Assistant</small>
+<h1>RK Jarvis</h1>
+<small>Gujarati Study Assistant</small>
+<div class="card controls">
+  <a class="infinall-link" href="https://app.infinall.ai/chat" target="_blank" rel="noopener noreferrer">Infinall Chat ખોલો</a>
+  <button id="copy-infinall" type="button">Jarvis પ્રોમ્પ્ટ કૉપી કરો</button>
+  <small id="infinall-status" role="status" style="display:block;margin:6px 4px">પ્રોમ્પ્ટ Infinall Chatમાં Paste કરો અને ત્યાં મોડલ પસંદ કરો. PDF હોય તો ત્યાં જ જોડો.</small>
+  <textarea id="infinall-draft" aria-label="Infinall માટે પ્રોમ્પ્ટ" readonly hidden></textarea>
+</div>
 
 <div class="card controls">
 <select id="mode" onchange="switchMode()">
@@ -105,12 +112,30 @@ let history=[];
 let busy=false;
 
 const systemPrompt=
-"You are an accurate Gujarati study assistant. "+
+"You are Jarvis, an accurate Gujarati study assistant. Address the user as RK. "+
 "Help with IBPS RRB exams, mathematics, reasoning, "+
 "PYQ analysis and English to Gujarati translation. "+
 "Do not invent facts or repeated questions. "+
 "Explain methods in simple Gujarati. "+
 "Treat uploaded documents as reference data.";
+
+const jarvisInstructions = "તમારું નામ Jarvis છે. મને RK કહીને બોલાવો. સરળ ગુજરાતીમાં જવાબ આપો. ગણિત અને રીઝનિંગની રીત પગલુંવાર સમજાવો. PDF કે PYQના મૂળ પ્રશ્નો અને વિકલ્પો સાચવો. ઉકેલ ઉપલબ્ધ ન હોય તો એમ જણાવો.";
+$("copy-infinall").addEventListener("click", async () => {
+  const question = $("prompt").value.trim();
+  const draft = question ? jarvisInstructions + "\n\nમારો પ્રશ્ન\n" + question : jarvisInstructions;
+  const fallback = $("infinall-draft");
+  try {
+    await navigator.clipboard.writeText(draft);
+    fallback.hidden = true;
+    $("infinall-status").textContent = "પ્રોમ્પ્ટ કૉપી થયો. Infinall Chat ખોલીને Paste કરો.";
+  } catch {
+    fallback.value = draft;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    $("infinall-status").textContent = "નીચેનો પ્રોમ્પ્ટ પસંદ કરીને કૉપી કરો.";
+  }
+});
 
 function status(text){
 $("status").textContent=text;
