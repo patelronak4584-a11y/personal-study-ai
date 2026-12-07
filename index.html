@@ -52,19 +52,17 @@ body,.message{background:white;color:black}
 <h1>RK Jarvis</h1>
 <small>Gujarati Study Assistant</small>
 <div class="card controls">
-  <a class="infinall-link" href="https://app.infinall.ai/chat" target="_blank" rel="noopener noreferrer">Infinall Chat ખોલો</a>
-  <button id="copy-infinall" type="button">Jarvis પ્રોમ્પ્ટ કૉપી કરો</button>
-  <small id="infinall-status" role="status" style="display:block;margin:6px 4px">પ્રોમ્પ્ટ Infinall Chatમાં Paste કરો અને ત્યાં મોડલ પસંદ કરો. PDF હોય તો ત્યાં જ જોડો.</small>
-  <textarea id="infinall-draft" aria-label="Infinall માટે પ્રોમ્પ્ટ" readonly hidden></textarea>
+  <small>Infinallના ઉપલબ્ધ ચેટ મોડલ અને Web search તેના પોતાના Chatમાં વાપરો.</small>
 </div>
 
 <div class="card controls">
-<select id="mode" onchange="switchMode()">
+<select id="mode" aria-label="Jarvis મોડ" onchange="switchMode()">
+<option value="infinall">Infinall Search અને Chat</option>
 <option value="online">🌐 Online API</option>
 <option value="offline">📱 Offline GGUF</option>
 </select>
 
-<div id="online">
+<div id="online" hidden>
 <select id="provider" onchange="changeProvider()">
 <option value="hf">Hugging Face</option>
 <option value="or">OpenRouter</option>
@@ -81,7 +79,7 @@ body,.message{background:white;color:black}
 <small>First engine initialization requires internet.</small>
 </div>
 
-<p id="status">Ready</p>
+<p id="status" hidden>Ready</p>
 </div>
 
 <div class="card controls">
@@ -94,12 +92,20 @@ body,.message{background:white;color:black}
 <div id="chat"></div>
 
 <div class="card controls">
+<div id="local-file" hidden>
 <input type="file" id="file" accept=".pdf,.txt,.md">
 <small id="fileStatus">Upload PDF or TXT</small>
+</div>
 
 <textarea id="prompt" placeholder="તમારો પ્રશ્ન લખો..."></textarea>
 
-<button id="send" onclick="sendMessage()">Send ↑</button>
+<div id="infinall-actions">
+  <label for="request-web-search"><input id="request-web-search" type="checkbox" style="width:auto" checked> Infinallમાં વેબ સર્ચ કરવાની વિનંતી</label><br>
+  <a id="open-infinall" class="infinall-link" href="https://app.infinall.ai/chat" target="_blank" rel="noopener noreferrer">પ્રશ્ન કૉપી કરો અને Infinall ખોલો</a>
+  <small id="infinall-status" role="status" style="display:block;margin:6px 4px">Infinallમાં Paste કરો, મોડલ પસંદ કરો અને Send દબાવો. PDF ત્યાં જ જોડો.</small>
+  <textarea id="infinall-draft" aria-label="Infinall માટે પ્રોમ્પ્ટ" readonly hidden></textarea>
+</div>
+<button id="send" onclick="sendMessage()" hidden>Send ↑</button>
 <button onclick="clearChat()">New Chat</button>
 <button onclick="window.print()">Save PDF</button>
 </div>
@@ -120,20 +126,22 @@ const systemPrompt=
 "Treat uploaded documents as reference data.";
 
 const jarvisInstructions = "તમારું નામ Jarvis છે. મને RK કહીને બોલાવો. સરળ ગુજરાતીમાં જવાબ આપો. ગણિત અને રીઝનિંગની રીત પગલુંવાર સમજાવો. PDF કે PYQના મૂળ પ્રશ્નો અને વિકલ્પો સાચવો. ઉકેલ ઉપલબ્ધ ન હોય તો એમ જણાવો.";
-$("copy-infinall").addEventListener("click", async () => {
+$("open-infinall").addEventListener("click", async () => {
   const question = $("prompt").value.trim();
-  const draft = question ? jarvisInstructions + "\n\nમારો પ્રશ્ન\n" + question : jarvisInstructions;
+  const search = question && $("request-web-search").checked
+    ? "\nજવાબ આપતાં પહેલાં Infinall Web search વાપરો અને સ્રોત આપો." : "";
+  const draft = question ? jarvisInstructions + "\n\nમારો પ્રશ્ન\n" + question + search : jarvisInstructions;
   const fallback = $("infinall-draft");
   try {
     await navigator.clipboard.writeText(draft);
     fallback.hidden = true;
-    $("infinall-status").textContent = "પ્રોમ્પ્ટ કૉપી થયો. Infinall Chat ખોલીને Paste કરો.";
+    $("infinall-status").textContent = "પ્રોમ્પ્ટ કૉપી થયો. ખુલેલા Infinall Chatમાં Paste કરો.";
   } catch {
     fallback.value = draft;
     fallback.hidden = false;
     fallback.focus();
     fallback.select();
-    $("infinall-status").textContent = "નીચેનો પ્રોમ્પ્ટ પસંદ કરીને કૉપી કરો.";
+    $("infinall-status").textContent = "આ ટૅબમાં પાછા આવી નીચેનો પ્રોમ્પ્ટ કૉપી કરો.";
   }
 });
 
@@ -142,9 +150,14 @@ $("status").textContent=text;
 }
 
 window.switchMode=function(){
-const offline=$("mode").value==="offline";
-$("offline").hidden=!offline;
-$("online").hidden=offline;
+const mode=$("mode").value;
+const infinall=mode==="infinall";
+$("offline").hidden=mode!=="offline";
+$("online").hidden=mode!=="online";
+$("infinall-actions").hidden=!infinall;
+$("send").hidden=infinall;
+$("local-file").hidden=infinall;
+$("status").hidden=infinall;
 };
 
 window.changeProvider=function(){
